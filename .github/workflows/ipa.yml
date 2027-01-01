@@ -1,0 +1,69 @@
+name: Buat IPA Keuangan
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Tulis kode dan kompilasi
+        run: |
+          mkdir -p Payload/Keuangan.app
+          cat > App.swift << 'SWIFT'
+          import SwiftUI
+          import WebKit
+
+          @main
+          struct KeuanganApp: App {
+              var body: some Scene {
+                  WindowGroup {
+                      Web().background(Color(red: 0.067, green: 0.078, blue: 0.094).ignoresSafeArea())
+                  }
+              }
+          }
+
+          struct Web: UIViewRepresentable {
+              func makeCoordinator() -> Dialog { Dialog() }
+              func makeUIView(context: Context) -> WKWebView {
+                  let web = WKWebView()
+                  web.uiDelegate = context.coordinator
+                  web.isOpaque = false
+                  web.backgroundColor = .clear
+                  web.load(URLRequest(url: URL(string: "https://fahmiauuu.github.io/keuangan/")!))
+                  return web
+              }
+              func updateUIView(_ view: WKWebView, context: Context) {}
+          }
+
+          final class Dialog: NSObject, WKUIDelegate {
+              func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                           initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+                  let kotak = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+                  kotak.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+                  let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+                  guard let akar = scene?.windows.first?.rootViewController else { completionHandler(); return }
+                  akar.present(kotak, animated: true)
+              }
+          }
+          SWIFT
+          cat > Payload/Keuangan.app/Info.plist << 'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleExecutable</key><string>Keuangan</string>
+            <key>CFBundleIdentifier</key><string>com.contoh.keuanganfm26</string>
+            <key>CFBundleName</key><string>Keuangan</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>1.0</string>
+            <key>CFBundleVersion</key><string>1</string>
+            <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+            <key>MinimumOSVersion</key><string>16.0</string>
+            <key>UIDeviceFamily</key><array><integer>1</integer></array>
+            <key>UILaunchScreen</key><dict/>
+          </dict></plist>
+          PLIST
+          xcrun --sdk iphoneos swiftc -parse-as-library -target arm64-apple-ios16.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" App.swift -o Payload/Keuangan.app/Keuangan
+          zip -r Keuangan.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Keuangan-ipa
+          path: Keuangan.ipa
