@@ -28,7 +28,8 @@ jobs:
                   web.uiDelegate = context.coordinator
                   web.isOpaque = false
                   web.backgroundColor = .clear
-                  web.load(URLRequest(url: URL(string: "https://fahmiauuu.github.io/keuangan/")!))
+                  let alamat = URL(string: "https://fahmiauuu.github.io/keuangan/?v=\(Int(Date().timeIntervalSince1970))")!
+                  web.load(URLRequest(url: alamat, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData))
                   return web
               }
               func updateUIView(_ view: WKWebView, context: Context) {}
