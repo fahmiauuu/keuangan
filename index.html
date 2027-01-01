@@ -22,6 +22,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
 input::-webkit-date-and-time-value{text-align:center;margin:0}
 html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%}
 body{font-size:14px}main{max-width:min(480px,100%);padding:10px}section,form{padding:12px;margin-bottom:10px}h1{font-size:19px!important}input,select{font-size:16px;padding:8px}.row{padding:4px 0}button{padding:8px 10px}
+details{border-bottom:1px solid var(--line);padding:6px 0}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}.ringkas{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.utama{font-weight:700}.kecil{font-size:12px;color:var(--mut)}details[open] .utama span:first-child{color:var(--ac)}
 </style>
 </head>
 <body>
@@ -175,6 +176,7 @@ function grafik(m,el){
   }
   donat.style.background="conic-gradient("+iris.join(",")+")";
 }
+const buka=new Map();
 function render(){
   const m=items.filter(x=>x.tgl.startsWith($("bulan").value)).sort((a,b)=>b.tgl.localeCompare(a.tgl));
   const sum=j=>m.filter(x=>x.jenis===j).reduce((s,x)=>s+x.jumlah,0);
@@ -185,11 +187,29 @@ function render(){
   $("g_in").textContent=rp(masuk);$("g_out").textContent=rp(keluar);
   $("g_net").textContent=(masuk>keluar?"+":"")+rp(masuk-keluar);
   $("list").textContent=m.length?"":"Belum ada catatan bulan ini.";
+  const hari=new Map();
+  function kotakHari(tgl){
+    if(hari.has(tgl))return hari.get(tgl);
+    const isi=m.filter(x=>x.tgl===tgl),jml=(j,f)=>isi.filter(x=>x.jenis===j&&(!f||f(x))).reduce((t,x)=>t+x.jumlah,0);
+    const net=jml("m")-jml("k"),d=document.createElement("details"),sm=document.createElement("summary");
+    d.open=buka.has(tgl)?buka.get(tgl):hari.size===0;
+    d.ontoggle=()=>buka.set(tgl,d.open);
+    const baris=(a,b,kelas)=>{const r=document.createElement("div");r.className="ringkas "+kelas;const p=document.createElement("span"),q=document.createElement("span");p.textContent=a;q.textContent=b;r.append(p,q);sm.append(r);return q};
+    const judul=new Date(tgl+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short"});
+    baris("▸ "+judul,(net>0?"+":"")+rp(net),"utama");
+    const q=baris(isi.length+" catatan","","kecil");
+    ORANG.forEach((o,i)=>{
+      const n=jml("k",x=>(x.dompet||"Cash").endsWith(" 2")===!!i);
+      if(!n)return;
+      const t=document.createElement("span");t.style.color=WARNA[i];t.textContent=" "+o+" -"+rp(n);q.append(t);
+    });
+    d.append(sm);$("list").append(d);hari.set(tgl,d);return d;
+  }
   for(const x of m){
     const r=document.createElement("div");r.className="row";
     const t=document.createElement("div");const dp=x.dompet||"Cash",label=x.jenis==="t"?"Transfer":x.jenis==="s"?"Saldo awal":x.kat;
     t.textContent=x.ket||label;r.style.borderLeft="4px solid "+WARNA[dp.endsWith(" 2")?1:0];r.style.paddingLeft="10px";
-    const s=document.createElement("small");s.textContent=label+" · "+(x.jenis==="t"?nama(dp)+" → "+nama(x.tujuan):nama(dp))+" · "+x.tgl;t.append(document.createElement("br"),s);
+    const s=document.createElement("small");s.textContent=label+" · "+(x.jenis==="t"?nama(dp)+" → "+nama(x.tujuan):nama(dp));t.append(document.createElement("br"),s);
     const v=document.createElement("b");v.textContent=(x.jenis==="k"?"-":x.jenis==="t"?"":"+")+rp(x.jumlah);
     const h=document.createElement("button");h.type="button";h.textContent="Hapus";
     h.onclick=async()=>{
@@ -197,7 +217,7 @@ function render(){
       try{await col.doc(x.id).delete();if(editId===x.id)selesaiEdit()}catch(e){$("info").textContent="Gagal menghapus."}
     };
     const ed=document.createElement("button");ed.type="button";ed.textContent="Edit";ed.onclick=()=>mulaiEdit(x);
-    r.append(t,v,ed,h);$("list").append(r);
+    r.append(t,v,ed,h);kotakHari(x.tgl).append(r);
   }
 }
 $("bulan").onchange=render;
